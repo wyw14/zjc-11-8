@@ -157,7 +157,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api.js'
-import { formatTime } from '../utils.js'
+import { formatTime, addRecentRead } from '../utils.js'
 
 const props = defineProps({
   id: { type: String, required: true }
@@ -211,7 +211,9 @@ function avatarColor(name) {
 async function loadStory() {
   loading.value = true
   try {
-    story.value = await api.getStory(props.id || route.params.id)
+    const data = await api.getStory(props.id || route.params.id)
+    story.value = data
+    addRecentRead(data)
   } catch (e) {
     console.error(e)
     story.value = null

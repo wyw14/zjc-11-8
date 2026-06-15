@@ -29,6 +29,41 @@
         </div>
       </section>
 
+      <section v-if="recentReads.length > 0" class="recent-section card">
+        <div class="section-header">
+          <h2>🕐 最近阅读</h2>
+          <button class="btn-secondary btn-sm" @click="handleClearRecent">清空记录</button>
+        </div>
+        <div class="recent-grid">
+          <router-link
+            v-for="s in recentReads.slice(0, 6)"
+            :key="s.id"
+            :to="`/story/${s.id}`"
+            class="recent-card"
+          >
+            <div class="recent-card-header">
+              <h3 class="recent-title">{{ s.title }}</h3>
+              <span
+                :class="['tag', s.locked ? 'tag-success' : 'tag-warning']"
+              >{{ s.locked ? '已完结' : '接龙中' }}</span>
+            </div>
+            <div class="recent-card-body">
+              <div class="recent-meta">
+                <span class="meta-item">
+                  <span class="meta-icon">👥</span>
+                  <span>{{ s.participantCount }}/{{ s.maxParticipants || 10 }} 人</span>
+                </span>
+                <span class="meta-item">
+                  <span class="meta-icon">✏️</span>
+                  <span>{{ s.entryCount }} 段</span>
+                </span>
+              </div>
+              <div class="read-time">阅读于 {{ formatTime(s.readAt) }}</div>
+            </div>
+          </router-link>
+        </div>
+      </section>
+
       <section class="list-section">
         <div class="section-header">
           <h2>📚 故事广场</h2>
@@ -138,7 +173,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api.js'
-import { formatTime } from '../utils.js'
+import { formatTime, getRecentReads, clearRecentReads } from '../utils.js'
 
 const router = useRouter()
 const stories = ref([])
@@ -152,9 +187,19 @@ const form = ref({
   author: '',
   content: ''
 })
+const recentReads = ref([])
 
 const ongoingCount = computed(() => stories.value.filter(s => !s.locked).length)
 const lockedCount = computed(() => stories.value.filter(s => s.locked).length)
+
+function loadRecentReads() {
+  recentReads.value = getRecentReads()
+}
+
+function handleClearRecent() {
+  clearRecentReads()
+  recentReads.value = []
+}
 
 async function loadData() {
   loading.value = true
@@ -200,7 +245,10 @@ async function handleCreate() {
   }
 }
 
-onMounted(loadData)
+onMounted(() => {
+  loadData()
+  loadRecentReads()
+})
 </script>
 
 <style scoped>
@@ -265,12 +313,81 @@ onMounted(loadData)
   color: var(--text-muted);
 }
 
+.recent-section {
+  margin-bottom: 24px;
+}
+
 .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 16px;
 }
 
 .section-header h2 {
   font-size: 20px;
+}
+
+.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.recent-card {
+  display: block;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  color: var(--text);
+  transition: all 0.2s;
+}
+
+.recent-card:hover {
+  background: var(--surface);
+  border-color: var(--primary-light);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+  color: var(--text);
+}
+
+.recent-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.recent-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.recent-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.read-time {
+  font-size: 11px;
+  color: var(--text-light);
 }
 
 .story-grid {
